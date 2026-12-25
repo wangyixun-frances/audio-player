@@ -1,0 +1,38 @@
+name: AudioPlayer
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AudioPlayer:
+    type: application
+    platform: iOS
+    sources:
+      - path: AudioPlayer
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        # Change this to something unique to you, e.g. com.yourname.audioplayer
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.audioplayer
+        PRODUCT_NAME: AudioPlayer
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        # Set your Apple team ID here, or pick it in Xcode > Signing & Capabilities
+        DEVELOPMENT_TEAM: ""
+    info:
+      path: AudioPlayer/Info.plist
+      properties:
+        CFBundleDisplayName: audio player
+        UIBackgroundModes:
+          - audio
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSupportsIndirectInputEvents: true
