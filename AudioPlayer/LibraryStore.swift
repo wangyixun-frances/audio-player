@@ -35,6 +35,9 @@ final class LibraryStore: ObservableObject {
     @Published var showStarredOnly = false
     /// nil means "All authors".
     @Published var authorFilter: String?
+    /// Folder the import picker opens in. Chosen with the folder button; nil until then.
+    @Published private(set) var sourceFolder: URL?
+    private let sourceFolderKey = "importSourceFolderBookmark"
 
     /// Documents/All-Audios: where imported files are copied.
     let audioFolder: URL
@@ -49,6 +52,7 @@ final class LibraryStore: ObservableObject {
         try? fm.createDirectory(at: audioFolder, withIntermediateDirectories: true)
         try? fm.createDirectory(at: support, withIntermediateDirectories: true)
         load()
+        restoreSourceFolder()
     }
 
     // MARK: - Derived lists
@@ -79,6 +83,35 @@ final class LibraryStore: ObservableObject {
 
     func fileURL(for track: Track) -> URL {
         audioFolder.appendingPathComponent(track.fileName)
+    }
+
+    // MARK: - Import source folder
+
+    /// Remembers the folder (as a bookmark, so access survives relaunches).
+    func setSourceFolder(_ url: URL) {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        guard let bookmark = try? url.bookmarkData() else { return }
+        UserDefaults.standard.set(bookmark, forKey: sourceFolderKey)
+        sourceFolder?.stopAccessingSecurityScopedResource()
+        sourceFolder = url
+        _ = url.startAccessingSecurityScopedResource()
+    }
+
+    private func restoreSourceFolder() {
+        guard let bookmark = UserDefaults.standard.data(forKey: sourceFolderKey) else { return }
+        var isStale = false
+        guard let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale) else {
+            // Folder was deleted or is no longer reachable: forget it.
+            UserDefaults.standard.removeObject(forKey: sourceFolderKey)
+            return
+        }
+        // Kept open while the app runs so the picker can start there.
+        _ = url.startAccessingSecurityScopedResource()
+        sourceFolder = url
+        if isStale, let fresh = try? url.bookmarkData() {
+            UserDefaults.standard.set(fresh, forKey: sourceFolderKey)
+        }
     }
 
     // MARK: - Import

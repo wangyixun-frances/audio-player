@@ -1,6 +1,6 @@
 name: AudioPlayer
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.wangyixun
   deploymentTarget:
     iOS: "27.0"
 settings:
@@ -18,13 +18,12 @@ targets:
           - Info.plist
     settings:
       base:
-        # Change this to something unique to you, e.g. com.yourname.audioplayer
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.audioplayer
+        PRODUCT_BUNDLE_IDENTIFIER: com.wangyixun.audioplayer
         PRODUCT_NAME: AudioPlayer
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        # Set your Apple team ID here, or pick it in Xcode > Signing & Capabilities
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: LQ6B3D66M3
     info:
       path: AudioPlayer/Info.plist
       properties:

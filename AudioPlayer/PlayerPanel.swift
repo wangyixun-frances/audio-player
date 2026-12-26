@@ -4,27 +4,17 @@ struct PlayerPanel: View {
     @EnvironmentObject private var player: PlayerController
     @State private var isScrubbing = false
     @State private var scrubTime: TimeInterval = 0
+    @State private var showAddSpeed = false
+    @State private var speedInput = ""
+    @State private var showManageSpeeds = false
 
     private var shownTime: TimeInterval { isScrubbing ? scrubTime : player.currentTime }
 
     var body: some View {
         VStack(spacing: 14) {
-            VStack(spacing: 2) {
-                Text(player.currentTrack?.title ?? "")
-                    .font(.headline)
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                if let author = player.currentTrack?.author {
-                    Text(author)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondaryText)
-                        .lineLimit(1)
-                }
-            }
-
+            header
             scrubber
             controls
-            speedMenu
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
@@ -32,8 +22,44 @@ struct PlayerPanel: View {
         .background(
             UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20)
                 .fill(Theme.surface)
+                // Shadow cast upward onto the tracks, so the panel reads as a separate layer.
+                .shadow(color: .black.opacity(1), radius: 3, y: 0)
                 .ignoresSafeArea(edges: .bottom)
         )
+        .alert("Add Speed", isPresented: $showAddSpeed) {
+            TextField("e.g. 1.3", text: $speedInput)
+                .keyboardType(.decimalPad)
+            Button("Add") {
+                if let speed = parsedSpeed { player.addSpeed(speed) }
+            }
+            .disabled(parsedSpeed == nil)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Enter a speed between 0.1x and 3x.")
+        }
+        .sheet(isPresented: $showManageSpeeds) {
+            ManageSpeedsView()
+        }
+    }
+
+    /// Title and author, centered, with the ⋯ menu in the top-right corner.
+    private var header: some View {
+        VStack(spacing: 2) {
+            Text(player.currentTrack?.title ?? "")
+                .font(.headline)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+            if let author = player.currentTrack?.author {
+                Text(author)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                    .lineLimit(1)
+            }
+        }
+        // Keeps long titles clear of the ⋯ button on the right (and balanced on the left).
+        .padding(.horizontal, 44)
+        .frame(maxWidth: .infinity, minHeight: 36)
+        .overlay(alignment: .topTrailing) { moreMenu }
     }
 
     private var scrubber: some View {
@@ -95,25 +121,93 @@ struct PlayerPanel: View {
         .accessibilityLabel(label)
     }
 
-    private var speedMenu: some View {
+    /// The ⋯ menu: Apple's native menu with a "Playback Speed" section listing the
+    /// speeds inline. No submenu, so nothing opens on top of the menu.
+    private var moreMenu: some View {
         Menu {
-            Picker("Speed", selection: Binding(get: { player.rate }, set: { player.setRate($0) })) {
-                ForEach(PlayerController.speeds, id: \.self) { speed in
-                    Text(speedLabel(speed)).tag(speed)
+            Section("Playback Speed") {
+                Picker("Playback Speed", selection: Binding(get: { player.rate }, set: { player.setRate($0) })) {
+                    ForEach(player.speedOptions, id: \.self) { speed in
+                        Text(speedLabel(speed)).tag(speed)
+                    }
+                }
+                .pickerStyle(.inline)
+
+                Button {
+                    speedInput = ""
+                    showAddSpeed = true
+                } label: {
+                    Label("Add Speed…", systemImage: "plus")
+                }
+                if !player.customSpeeds.isEmpty {
+                    Button {
+                        showManageSpeeds = true
+                    } label: {
+                        Label("Manage…", systemImage: "slider.horizontal.3")
+                    }
                 }
             }
         } label: {
-            Text(speedLabel(player.rate))
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .overlay(Capsule().stroke(Theme.accent, lineWidth: 1))
+            Image(systemName: "ellipsis")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
         }
-        .accessibilityLabel("Playback speed \(speedLabel(player.rate))")
+        .accessibilityLabel("More options")
     }
 
-    private func speedLabel(_ speed: Float) -> String {
-        String(format: "%gx", Double(speed))
+    /// The typed speed, if it's a number from 0.1 to 3. Accepts "1,3" and "1.3x".
+    private var parsedSpeed: Float? {
+        let text = speedInput
+            .trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: ",", with: ".")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "xX "))
+        guard let value = Float(text) else { return nil }
+        let rounded = (value * 100).rounded() / 100
+        return PlayerController.speedRange.contains(rounded) ? rounded : nil
+    }
+}
+
+func speedLabel(_ speed: Float) -> String {
+    String(format: "%gx", Double(speed))
+}
+
+/// Lists the user's added speeds so they can be removed. 1x is always kept.
+struct ManageSpeedsView: View {
+    @EnvironmentObject private var player: PlayerController
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        Text(speedLabel(PlayerController.defaultSpeed))
+                        Spacer()
+                        Text("Default").foregroundStyle(Theme.secondaryText)
+                    }
+                    ForEach(player.customSpeeds, id: \.self) { speed in
+                        Text(speedLabel(speed))
+                    }
+                    .onDelete { offsets in
+                        player.removeSpeeds(offsets.map { player.customSpeeds[$0] })
+                    }
+                } footer: {
+                    Text("Swipe left on a speed to remove it.")
+                }
+            }
+            .navigationTitle("Manage Speeds")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .onChange(of: player.customSpeeds) { _, speeds in
+                if speeds.isEmpty { dismiss() }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

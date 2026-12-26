@@ -6,8 +6,12 @@ struct FilterBar: View {
     var body: some View {
         HStack(spacing: 10) {
             Button { library.showStarredOnly.toggle() } label: {
-                Label("Starred", systemImage: library.showStarredOnly ? "star.fill" : "star")
-                    .chip(selected: library.showStarredOnly)
+                // HStack instead of Label to control the icon–text gap.
+                HStack(spacing: 4) {
+                    Image(systemName: library.showStarredOnly ? "star.fill" : "star")
+                    Text("Starred")
+                }
+                .chip(selected: library.showStarredOnly)
             }
             .buttonStyle(.plain)
 
