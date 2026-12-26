@@ -154,8 +154,12 @@ struct ContentView: View {
                     .onLongPressGesture(minimumDuration: 0.4) { startSelecting(with: track) }
                     .accessibilityAddTraits(isSelecting && isSelected ? [.isButton, .isSelected] : .isButton)
                     .accessibilityAction(named: "Select multiple") { startSelecting(with: track) }
+                    .listRowInsets(EdgeInsets(top: trackRowPadding, leading: 16,
+                                              bottom: trackRowPadding, trailing: 16))
                     .listRowBackground(Theme.surface)
                     .listRowSeparatorTint(Theme.background)
+                    // The black divider only goes between tracks, not under the last one.
+                    .listRowSeparator(track.id == tracks.last?.id ? .hidden : .automatic, edges: .bottom)
                     // Swipe left: delete (after confirmation). No destructive role,
                     // so the row doesn't animate away before the user confirms.
                     // Swipes are off while selecting.
@@ -180,6 +184,8 @@ struct ContentView: View {
                 }
             }
             .listStyle(.plain)
+            // Lets rows be shorter than iOS's default 44-point minimum.
+            .environment(\.defaultMinListRowHeight, 0)
             .scrollContentBackground(.hidden)
             .sensoryFeedback(.impact(weight: .medium), trigger: isSelecting) { _, started in started }
             .alert(
@@ -255,6 +261,9 @@ struct ContentView: View {
         if isSelecting { endSelecting() }
     }
 
+    /// Space above and below each track's text, inside its green box.
+    private let trackRowPadding: CGFloat = 13
+
     /// Space between the filter bar and the first track.
     private let filterBarGap: CGFloat = 5
 
@@ -298,7 +307,6 @@ struct TrackRow: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Theme.secondaryText)
         }
-        .padding(.vertical, 4)
         .contentShape(Rectangle())
     }
 }

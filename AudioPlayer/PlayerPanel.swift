@@ -22,8 +22,10 @@ struct PlayerPanel: View {
         .background(
             UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20)
                 .fill(Theme.surface)
-                // Shadow cast upward onto the tracks, so the panel reads as a separate layer.
-                .shadow(color: .black.opacity(1), radius: 3, y: 0)
+                // Two stacked shadows cast upward onto the tracks: a wide, soft one
+                // for depth and a tight one that darkens the edge itself.
+                .shadow(color: .black.opacity(0.9), radius: 5, y: 0)
+                .shadow(color: .black.opacity(0.7), radius: 3, y: 0)
                 .ignoresSafeArea(edges: .bottom)
         )
         .alert("Add Speed", isPresented: $showAddSpeed) {

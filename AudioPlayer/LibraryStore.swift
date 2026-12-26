@@ -10,8 +10,8 @@ enum SortOrder: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .name: return "Name"
-        case .importDate: return "Import date (newest first)"
+        case .name: return "Track Name"
+        case .importDate: return "Import Date"
         }
     }
 }

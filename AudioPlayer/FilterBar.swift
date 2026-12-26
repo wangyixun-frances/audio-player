@@ -17,14 +17,14 @@ struct FilterBar: View {
 
             Menu {
                 Picker("Author", selection: $library.authorFilter) {
-                    Text("All authors").tag(String?.none)
+                    Text("All").tag(String?.none)
                     ForEach(library.authors, id: \.self) { author in
                         Text(author).tag(String?.some(author))
                     }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(library.authorFilter ?? "All authors").lineLimit(1)
+                    Text(library.authorFilter ?? "All").lineLimit(1)
                     Image(systemName: "chevron.down").font(.caption2)
                 }
                 .chip(selected: library.authorFilter != nil)
